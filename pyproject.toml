@@ -31,9 +31,9 @@ packages = ["src/teresia_mcp"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
-
-[tool.pytest.env]
-TERESIA_API_URL = "http://test-api:9393"
-TERESIA_API_KEY = "test-key-12345"
-ANTHROPIC_API_KEY = "test-anthropic-key"
-LLM_ENABLED = "false"
+env = [
+    "TERESIA_API_URL=http://test-api:9393",
+    "TERESIA_API_KEY=test-key-12345",
+    "ANTHROPIC_API_KEY=test-anthropic-key",
+    "LLM_ENABLED=false",
+]

@@ -1,0 +1,6 @@
+{
+  "@id": "http://data.bioontology.org/ontologies/SNOMED",
+  "acronym": "SNOMED",
+  "name": "SNOMED Clinical Terms",
+  "@type": "http://data.bioontology.org/metadata/Ontology"
+}

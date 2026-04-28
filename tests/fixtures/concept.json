@@ -1,0 +1,8 @@
+{
+  "@id": "http://purl.bioontology.org/ontology/SNOMEDCT/73211009",
+  "prefLabel": "Diabetes mellitus",
+  "definition": ["A metabolic disease characterized by high blood sugar."],
+  "synonym": ["DM", "Diabetes"],
+  "hasChildren": true,
+  "childrenCount": 12
+}

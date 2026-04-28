@@ -1,0 +1,12 @@
+[
+  {
+    "annotatedClass": {
+      "@id": "http://purl.bioontology.org/ontology/SNOMEDCT/73211009",
+      "prefLabel": "Diabetes mellitus"
+    },
+    "ontology": "SNOMEDCT",
+    "from": 0,
+    "to": 8,
+    "matchType": "PREF"
+  }
+]

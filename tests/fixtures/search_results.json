@@ -1,0 +1,13 @@
+{
+  "collection": [
+    {
+      "prefLabel": "Diabetes mellitus",
+      "@id": "http://purl.bioontology.org/ontology/SNOMEDCT/73211009",
+      "ontologyAcronym": "SNOMEDCT",
+      "score": 10.5
+    }
+  ],
+  "totalCount": 1,
+  "page": 1,
+  "pageSize": 50
+}
