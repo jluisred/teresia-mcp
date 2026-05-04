@@ -2,6 +2,29 @@ from teresia_mcp.api_client import client
 from teresia_mcp.llm_router import preprocess_search, postprocess_annotations
 
 
+def _format_search_results(items: list, query: str, limit: int) -> str:
+    if not items:
+        return f"No results found for '{query}'."
+    lines = [
+        f"- {r.get('prefLabel', '?')} [{r.get('ontologyAcronym', '?')}] — {r.get('@id', '?')}"
+        for r in items[:limit]
+    ]
+    return f"Results for '{query}' ({len(items)} found):\n" + "\n".join(lines)
+
+
+async def _run_search(q: str, ontologies: list[str] | None, require_exact: bool, include_properties: bool, limit: int) -> str:
+    api_params: dict = {"q": q, "pagesize": limit}
+    if ontologies:
+        api_params["ontologies"] = ",".join(ontologies)
+    if require_exact:
+        api_params["require_exact_match"] = "true"
+    if include_properties:
+        api_params["include_properties"] = "true"
+    data = await client.get("/search", params=api_params)
+    items = data.get("collection", []) if isinstance(data, dict) else []
+    return _format_search_results(items, q, limit)
+
+
 async def search_terms(
     query: str,
     ontologies: list[str] | None = None,
@@ -9,33 +32,46 @@ async def search_terms(
     include_properties: bool = False,
     limit: int = 20,
 ) -> str:
-    """Search for terms/concepts across ontologies. Supports natural language queries.
+    """Search for terms/concepts across ontologies using an exact keyword query.
+
+    Use this when you already know the term to search for. For natural language
+    queries (e.g. 'find metabolic conditions related to blood sugar'), use smart_search instead.
 
     Args:
-        query: Search query (natural language or exact term)
+        query: Keyword or exact term to search (e.g. 'diabetes mellitus')
         ontologies: Optional list of ontology acronyms to restrict search (e.g. ["SNOMEDCT", "ICD10"])
         require_exact: Only return exact label matches
         include_properties: Also search in property values
         limit: Max results to return (default 20)
     """
-    params = await preprocess_search(query, ontologies)
-    api_params: dict = {"q": params["q"], "pagesize": limit}
-    if params.get("ontologies"):
-        api_params["ontologies"] = ",".join(params["ontologies"])
-    if params.get("require_exact_match") or require_exact:
-        api_params["require_exact_match"] = "true"
-    if params.get("include_properties") or include_properties:
-        api_params["include_properties"] = "true"
+    return await _run_search(query, ontologies, require_exact, include_properties, limit)
 
-    data = await client.get("/search", params=api_params)
-    items = data.get("collection", []) if isinstance(data, dict) else []
-    if not items:
-        return f"No results found for '{query}'."
-    lines = [
-        f"- {r.get('prefLabel', '?')} [{r.get('ontologyAcronym', '?')}] — {r.get('@id', '?')}"
-        for r in items[:limit]
-    ]
-    return f"Results for '{params['q']}' ({len(items)} found):\n" + "\n".join(lines)
+
+async def smart_search(
+    text: str,
+    ontologies: list[str] | None = None,
+    limit: int = 20,
+) -> str:
+    """Search for ontology concepts using a natural language description.
+
+    Claude Haiku translates the free-text description into precise API search
+    parameters before querying. Use this when the input is unstructured (e.g.
+    user-typed text or a clinical narrative fragment). For structured keyword
+    queries, use search_terms instead.
+
+    Args:
+        text: Natural language description of what to find (e.g. 'metabolic disorders affecting blood sugar')
+        ontologies: Optional hint for which ontologies to search (e.g. ["SNOMEDCT"])
+        limit: Max results to return (default 20)
+    """
+    params = await preprocess_search(text, ontologies)
+    return await _run_search(
+        params["q"],
+        params.get("ontologies") or ontologies,
+        bool(params.get("require_exact_match")),
+        bool(params.get("include_properties")),
+        limit,
+    )
 
 
 async def annotate_text(
@@ -63,4 +99,4 @@ async def annotate_text(
     return await postprocess_annotations(annotations)
 
 
-TOOLS = [search_terms, annotate_text]
+TOOLS = [search_terms, smart_search, annotate_text]

@@ -5,7 +5,7 @@ def test_all_tools_registered():
         "browse_ontologies", "get_ontology", "download_ontology_info",
         "get_concept", "get_root_concepts", "navigate_hierarchy",
         "get_concept_subtree", "find_paths_to_root",
-        "search_terms", "annotate_text",
+        "search_terms", "smart_search", "annotate_text",
         "get_concept_mappings", "find_cross_ontology_mappings",
         "list_notes", "create_note",
         "get_ontologies_report", "trigger_parsing",

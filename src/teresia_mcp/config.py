@@ -15,5 +15,10 @@ class Settings(BaseSettings):
     default_page_size: int = 50
     max_items: int = 100
 
+    # OAuth 2.0 (SSE transport only)
+    oauth_enabled: bool = False
+    issuer_url: str = "http://localhost:8000"
+    token_expiry_seconds: int = 3600
+
 
 settings = Settings()

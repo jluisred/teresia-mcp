@@ -4,11 +4,33 @@ from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_excep
 from teresia_mcp.config import settings
 
 
+def _resolve_api_key() -> str:
+    """Return the API key for the current request context.
+
+    When OAuth is active and an authenticated SSE request is in flight,
+    the bearer token is in a context-var set by BearerAuthBackend.  We
+    look up the TeresIA key that was validated during the login flow.
+    Falls back to the static key from config (stdio transport, tests).
+    """
+    try:
+        from mcp.server.auth.middleware.auth_context import get_access_token
+        from teresia_mcp.auth import get_api_key_for_token
+        token = get_access_token()
+        if token and (key := get_api_key_for_token(token.token)):
+            return key
+    except Exception:
+        pass
+    return settings.teresia_api_key
+
+
+def _auth_header() -> dict[str, str]:
+    return {"Authorization": f"apikey token={_resolve_api_key()}"}
+
+
 class TeresiaClient:
-    def __init__(self):
+    def __init__(self) -> None:
         self._client = httpx.AsyncClient(
             base_url=settings.teresia_api_url,
-            headers={"Authorization": f"apikey token={settings.teresia_api_key}"},
             timeout=30.0,
         )
 
@@ -19,21 +41,23 @@ class TeresiaClient:
         reraise=True,
     )
     async def get(self, path: str, params: dict | None = None) -> dict:
-        response = await self._client.get(path, params=params or {})
+        response = await self._client.get(path, headers=_auth_header(), params=params or {})
         if response.status_code == 429:
             await asyncio.sleep(settings.rate_limit_delay_sec)
-            response = await self._client.get(path, params=params or {})
+            response = await self._client.get(path, headers=_auth_header(), params=params or {})
         response.raise_for_status()
         return response.json()
 
     async def post(self, path: str, data: dict | None = None, json: dict | None = None) -> dict:
-        response = await self._client.post(path, data=data, json=json)
+        response = await self._client.post(path, headers=_auth_header(), data=data, json=json)
         response.raise_for_status()
         return response.json()
 
     async def put(self, path: str, params: dict | None = None) -> dict:
-        response = await self._client.put(path, params=params or {})
+        response = await self._client.put(path, headers=_auth_header(), params=params or {})
         response.raise_for_status()
+        if response.status_code == 204 or not response.content:
+            return {}
         return response.json()
 
     async def get_page(self, path: str, page: int = 1, pagesize: int | None = None, params: dict | None = None) -> dict:
@@ -57,7 +81,7 @@ class TeresiaClient:
             page += 1
         return collected[:max_items]
 
-    async def close(self):
+    async def close(self) -> None:
         await self._client.aclose()
 
 

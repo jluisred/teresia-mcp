@@ -12,7 +12,7 @@ def _encode(concept_id: str) -> str:
 def _fmt_concept(c: dict) -> str:
     label = c.get("prefLabel", c.get("@id", "?"))
     defn_raw = c.get("definition", "")
-    defn = defn_raw[0][:200] if isinstance(defn_raw, list) else str(defn_raw)[:200]
+    defn = (defn_raw[0][:200] if defn_raw else "") if isinstance(defn_raw, list) else str(defn_raw)[:200]
     syns = ", ".join(c.get("synonym") or [])
     children = c.get("childrenCount", "?")
     return (
